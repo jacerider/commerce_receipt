@@ -1,0 +1,236 @@
+{#
+/**
+ * @file
+ * Template for the order receipt.
+ *
+ * Available variables:
+ * - order_entity: The order entity.
+ * - billing_information: The billing information.
+ * - shipping_information: The shipping information.
+ * - payment_method: The payment method.
+ * - totals: An array of order totals values with the following keys:
+ *   - subtotal: The order subtotal price.
+ *   - adjustments: An array of adjustment totals:
+ *     - type: The adjustment type.
+ *     - label: The adjustment label.
+ *     - total: The adjustment total price.
+ *     - weight: The adjustment weight, taken from the adjustment type.
+ *   - total: The order total price.
+ *
+ * @ingroup themeable
+ */
+#}
+
+
+{% macro header_information(header_information) %}
+  {% for information in header_information %}
+    {% if information.title and information.content %}
+      <table style="width: 100%; padding-top:15px; padding-bottom: 15px; text-align: left; border-top: 1px solid #cccccc;">
+        <tbody>
+          <tr>
+            <td style="font-weight: bold; margin-top: 10px;">{{ information.title }}</td>
+          </tr>
+          <tr>
+            <td>
+              {% block header_information %}
+                <div style="font-size: {{ body_content_font_size }}">{{ information.content }}</div>
+              {% endblock %}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    {% endif %}
+  {% endfor %}
+{% endmacro %}
+
+<table style="margin: 0 auto 0 auto; max-width: 768px; width: 100%; font-family: arial,sans-serif; font-size: {{ body_font_size }}">
+  <tbody>
+  <tr>
+    <td>
+      <table style="text-align: center; min-width: 450px; width: 100%; margin: 0 auto 0 auto;">
+        <tbody>
+        <tr>
+          <td style="padding-top: 0; padding-bottom: 15px;">
+            <div style="font-size: {{ title_font_size }}; font-weight: bold; text-align: center;">
+              <div>{{ title }}</div>
+              {% if subtitle_status and subtitle %}
+                <div style="font-size: {{ subtitle_font_size }}; font-weight: bold; padding-top: 5px;">{{ subtitle }}</div>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% if header_position == 'before' %}
+          <tr>
+            <td>
+              {{ _self.header_information(header_information) }}
+            </td>
+          </tr>
+        {% endif %}
+        <tr>
+          <td>
+            {% block order_items %}
+            <table style="padding-top: 15px; padding-bottom:15px; width: 100%; border-top: 1px solid #cccccc">
+              <tbody style="text-align: left;">
+              {% for order_item in order_items %}
+              <tr>
+                <td>
+                  {{ order_item.entity.getQuantity|number_format }}x
+                </td>
+                <td>
+                  <div>
+                    <strong>{{ order_item.entity.label }}</strong>
+                    {% if sku_status %}
+                      <div style="font-size: {{ body_content_font_size }};">
+                        <span>{{ 'Sku'|t }}: </span>
+                        {% if order_item.entity.sku %}
+                          {{ order_item.entity.sku.value }}
+                        {% else %}
+                          {{ order_item.getPurchasedEntity.getSku }}
+                        {% endif %}
+                      </div>
+                    {% endif %}
+                    {% if order_item.summary %}
+                      <div style="font-size: {{ body_content_font_size }};">
+                        {{ order_item.summary }}
+                      </div>
+                    {% endif %}
+                    {% if order_item.location %}
+                      <div style="font-size: {{ body_content_font_size }};">
+                        {{ order_item.location }}
+                      </div>
+                    {% endif %}
+                  </div>
+                </td>
+                <td style="text-align: right;">
+                  {{ order_item.entity.getTotalPrice|commerce_price_format }}
+                </td>
+              </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+            {% endblock %}
+          </td>
+        </tr>
+        <tr>
+          <td>
+            {% if header_position == 'after' %}
+              {{ _self.header_information(header_information) }}
+            {% endif %}
+            {% for information in content_information %}
+              {% if information.title and information.content %}
+                <table style="width: 100%; padding-top:15px; padding-bottom: 15px; text-align: left; border-top: 1px solid #cccccc;">
+                  <tbody>
+                    <tr>
+                      <td style="font-weight: bold; margin-top: 10px;">{{ information.title }}</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        {% block content_information %}
+                          <div style="font-size: {{ body_content_font_size }}">{{ information.content }}</div>
+                        {% endblock %}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              {% endif %}
+            {% endfor %}
+            {% if (billing_information or shipping_information or payment_method) %}
+            <table style="width: 100%; padding-top:15px; padding-bottom: 15px; text-align: left; border-top: 1px solid #cccccc;">
+              <tbody>
+              <tr>
+                {% if shipping_information %}
+                  <td style="font-weight: bold;">{{ shipping_label }}</td>
+                {% endif %}
+                {% if billing_information %}
+                  <td style="font-weight: bold;">{{ billing_label }}</td>
+                {% endif %}
+                {% if payment_method %}
+                  <td style="font-weight: bold;">{{ payment_label }}</td>
+                {% endif %}
+              </tr>
+              <tr style="vertical-align: top;">
+                {% if shipping_information %}
+                  <td>
+                    {% block shipping_information %}
+                      <div style="font-size: {{ body_content_font_size }}">{{ shipping_information }}</div>
+                    {% endblock %}
+                  </td>
+                {% endif %}
+                {% if billing_information %}
+                  <td>
+                    {% block billing_information %}
+                      <div style="font-size: {{ body_content_font_size }}">{{ billing_information }}</div>
+                    {% endblock %}
+                  </td>
+                {% endif %}
+                {% if payment_method %}
+                  <td>
+                    {% block payment_method %}
+                      <div style="font-size: {{ body_content_font_size }}">{{ payment_method }}</div>
+                    {% endblock %}
+                  </td>
+                {% endif %}
+              </tr>
+              </tbody>
+            </table>
+            {% endif %}
+            {% for information in footer_information %}
+              {% if information.title and information.content %}
+                <table style="width: 100%; padding-top:15px; padding-bottom: 15px; text-align: left; border-top: 1px solid #cccccc;">
+                  <tbody>
+                    <tr>
+                      <td style="font-weight: bold; margin-top: 10px;">{{ information.title }}</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        {% block footer_information %}
+                          <div style="font-size: {{ body_content_font_size }}">{{ information.content }}</div>
+                        {% endblock %}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              {% endif %}
+            {% endfor %}
+          </td>
+        </tr>
+        {% if totals_status %}
+          <tr>
+            <td>
+              <p style="margin-top:15px; margin-bottom: 0; font-size: {{ totals_font_size }};">
+                {{ 'Subtotal: @subtotal'|t({'@subtotal': totals.subtotal|commerce_price_format}) }}
+              </p>
+            </td>
+          </tr>
+          {% for adjustment in totals.adjustments %}
+          <tr>
+            <td>
+              <p style="margin-bottom: 0; font-size: {{ totals_font_size }};">
+                {{ adjustment.label }}: {{ adjustment.total|commerce_price_format }}
+              </p>
+            </td>
+          </tr>
+          {% endfor %}
+          <tr>
+            <td>
+              <p style="font-size: {{ title_font_size }}; padding: 0; margin: 0; font-weight: bold;">
+                {{ '@order Total: @total'|t({'@order': order_label, '@total': order_entity.getTotalPrice|commerce_price_format}) }}
+              </p>
+            </td>
+          </tr>
+        {% endif %}
+        {% if footer_status %}
+          <tr>
+            <td style="font-size: {{ subtitle_font_size }};">
+              {% block footer %}
+                {{ footer }}
+              {% endblock %}
+            </td>
+          </tr>
+        {% endif %}
+        </tbody>
+      </table>
+    </td>
+  </tr>
+  </tbody>
+</table>

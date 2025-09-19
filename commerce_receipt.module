@@ -1,0 +1,154 @@
+<?php
+
+/**
+ * @file
+ * Primary module hooks for Commerce Receipt module.
+ */
+
+use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Entity\EntityInterface;
+
+/**
+ * Implements hook_theme_registry_alter().
+ */
+function commerce_receipt_theme_registry_alter(&$theme_registry) {
+  if (isset($theme_registry['commerce_order_receipt'])) {
+    $theme = &$theme_registry['commerce_order_receipt'];
+    $path_resolver = \Drupal::service('extension.path.resolver');
+    $module_path = $path_resolver->getPath('module', 'commerce_receipt');
+    $path = $module_path . '/templates';
+    $theme['path'] = $path;
+    $theme['theme path'] = $module_path;
+    $theme['variables']['title'] = '';
+    $theme['variables']['subtitle'] = '';
+    $theme['variables']['order_label'] = t('Order');
+    $theme['variables']['shipping_label'] = t('Shipping Information');
+    $theme['variables']['billing_label'] = t('Billing Information');
+    $theme['variables']['payment_label'] = t('Payment Method');
+    $theme['variables']['subtitle_status'] = TRUE;
+    $theme['variables']['sku_status'] = FALSE;
+    $theme['variables']['totals_status'] = TRUE;
+    $theme['variables']['footer_status'] = TRUE;
+    $theme['variables']['title_font_size'] = '20px';
+    $theme['variables']['subtitle_font_size'] = '14px';
+    $theme['variables']['totals_font_size'] = '15px';
+    $theme['variables']['body_font_size'] = '14px';
+    $theme['variables']['body_content_font_size'] = '11px';
+    $theme['variables']['order_item_entities'] = [];
+    // Can be "after" or "before" the order items.
+    $theme['variables']['header_position'] = 'after';
+    $theme['variables']['header_information'] = [];
+    $theme['variables']['content_information'] = [];
+    $theme['variables']['footer_information'] = [];
+    $theme['preprocess functions'] = array_filter($theme['preprocess functions'] ?? [], function ($function) {
+      return $function !== 'commerce_receipt_preprocess_commerce_order_receipt';
+    });
+    $theme['preprocess functions'][] = 'commerce_receipt_preprocess_commerce_order_receipt';
+  }
+}
+
+/**
+ * Implements tempalte_preprocess_commerce_order_receipt().
+ */
+function commerce_receipt_preprocess_commerce_order_receipt(array &$variables) {
+  /** @var \Drupal\commerce_order\Entity\OrderInterface $order */
+  $order = $variables['order_entity'];
+  $variables['order_items'] = [];
+  $order_items = $variables['order_item_entities'] ?: $order->getItems();
+  foreach ($order_items as $order_item) {
+    $row = [];
+    $row['entity'] = $order_item;
+    $row['summary'] = \Drupal::entityTypeManager()
+      ->getViewBuilder('commerce_order_item')
+      ->view($order_item, 'summary');
+    $variables['order_items'][] = $row;
+  }
+  if (!empty($variables['total_status']) && empty($variables['total'])) {
+    /** @var \Drupal\commerce_order\Entity\OrderInterface $entity */
+    $orderTotalSummary = \Drupal::service('commerce_order.order_total_summary');
+    $variables['totals'] = $orderTotalSummary->buildTotals($order);
+  }
+  if (empty($variables['title'])) {
+    if ($order_number = $order->getOrderNumber()) {
+      $variables['title'] = t('@order #@number Confirmation', [
+        '@order' => $variables['order_label'],
+        '@number' => $order_number,
+      ]);
+    }
+    else {
+      $variables['title'] = t('@order Confirmation', [
+        '@order' => $variables['order_label'],
+      ]);
+    }
+  }
+
+  $orderFields = commerce_receipt_render_fields($order);
+  if ($orderFields) {
+    $variables['footer_information']['order'] = [
+      'title' => t('Details'),
+      'content' => $orderFields,
+    ];
+  }
+
+  $variables['content_information']['email'] = [
+    'title' => t('Email'),
+    'content' => $order->getCustomer()->getEmail() ?? $order->getEmail(),
+  ];
+  if (empty($variables['footer'])) {
+    $variables['footer'] = t('Thank you for your @order!', [
+      '@order' => strtolower($variables['order_label']),
+    ]);
+  }
+}
+
+/**
+ * Load entity display and render fields programmatically.
+ *
+ * @param \Drupal\Core\Entity\ContentEntityInterface $entity
+ *   The entity to render.
+ * @param string $view_mode
+ *   The view mode (default: 'default').
+ *
+ * @return array
+ *   Renderable array of fields.
+ */
+function commerce_receipt_render_fields(ContentEntityInterface $entity, $view_mode = 'email') {
+  // Get services
+  /** @var \Drupal\Core\Entity\EntityDisplayRepositoryInterface $entityDisplayRepository */
+  $entityDisplayRepository = \Drupal::service('entity_display.repository');
+
+  // Load the entity view display
+  $display = $entityDisplayRepository->getViewDisplay(
+    $entity->getEntityTypeId(),
+    $entity->bundle(),
+    $view_mode
+  );
+
+  if (!$display || $display->id() === $view_mode) {
+    return [];
+  }
+
+  $rendered_fields = [];
+
+  // Get all components (fields) in the display
+  $components = $display->getComponents();
+
+  foreach ($components as $field_name => $component) {
+    // Skip if field doesn't exist on entity
+    if (!$entity->hasField($field_name)) {
+      continue;
+    }
+
+    // Build the field render array
+    $field_build = $entity->get($field_name)->view([
+      'label' => $component['label'] ?? 'hidden',
+      'type' => $component['type'],
+      'settings' => $component['settings'] ?? [],
+      'weight' => $component['weight'] ?? 0,
+    ]);
+
+    $rendered_fields[$field_name] = $field_build;
+  }
+
+  return $rendered_fields;
+}

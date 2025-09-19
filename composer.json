@@ -1,0 +1,22 @@
+{
+  "name": "jacerider/commerce_receipt",
+  "description": "Provides a more flexible commerce order receipt.",
+  "type": "drupal-module",
+  "license": "proprietary",
+  "homepage": "https://github.com/jacerider/commerce_receipt",
+  "authors": [
+    {
+      "name": "Cyle Carlson (JaceRider)",
+      "email": "jacerider@gmail.com",
+      "role": "Maintainer"
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/jacerider/commerce_receipt/issues",
+    "source": "https://github.com/jacerider/commerce_receipt"
+  },
+  "minimum-stability": "dev",
+  "require": {
+    "drupal/commerce": "^3.1.0"
+  }
+}
