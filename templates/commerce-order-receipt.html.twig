@@ -101,9 +101,11 @@
                     {% endif %}
                   </div>
                 </td>
-                <td style="text-align: right;">
-                  {{ order_item.entity.getTotalPrice|commerce_price_format }}
-                </td>
+                {% if totals_status %}
+                  <td style="text-align: right;">
+                    {{ order_item.entity.getTotalPrice|commerce_price_format }}
+                  </td>
+                {% endif %}
               </tr>
               {% endfor %}
               </tbody>
